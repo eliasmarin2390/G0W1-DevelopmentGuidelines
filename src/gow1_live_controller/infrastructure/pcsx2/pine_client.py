@@ -10,7 +10,7 @@ import time
 from collections.abc import Callable
 from enum import IntEnum
 from types import TracebackType
-from typing import TypeVar
+from typing import Literal, TypeVar
 
 _MAX_RESPONSE_LENGTH = 450_000
 _IPC_OK = 0x00
@@ -20,6 +20,31 @@ _MSG_TITLE = 0x0B
 _MSG_ID = 0x0C
 _MSG_UUID = 0x0D
 _MSG_STATUS = 0x0F
+_MSG_READ8 = 0x00
+_MSG_READ16 = 0x01
+_MSG_READ32 = 0x02
+_MSG_READ64 = 0x03
+
+_MemoryWidth = Literal[8, 16, 32, 64]
+_MEMORY_READ_COMMANDS: dict[_MemoryWidth, tuple[int, int]] = {
+    8: (_MSG_READ8, 1),
+    16: (_MSG_READ16, 2),
+    32: (_MSG_READ32, 4),
+    64: (_MSG_READ64, 8),
+}
+_ALLOWED_COMMANDS = frozenset(
+    {
+        _MSG_VERSION,
+        _MSG_TITLE,
+        _MSG_ID,
+        _MSG_UUID,
+        _MSG_STATUS,
+        _MSG_READ8,
+        _MSG_READ16,
+        _MSG_READ32,
+        _MSG_READ64,
+    }
+)
 
 _ResultT = TypeVar("_ResultT")
 
@@ -155,19 +180,48 @@ class PineClient:
         """Return the validated PCSX2 emulator status."""
         return self._request(_MSG_STATUS, self._parse_status_response)
 
+    def read_memory(self, address: int, width: _MemoryWidth) -> int:
+        """Read an unsigned 8-, 16-, 32-, or 64-bit value at a 32-bit address."""
+        if isinstance(address, bool) or not isinstance(address, int):
+            raise TypeError("address must be an integer")
+        if not 0 <= address <= 0xFFFFFFFF:
+            raise ValueError("address must be between 0 and 0xFFFFFFFF")
+        if isinstance(width, bool) or not isinstance(width, int):
+            raise TypeError("width must be an integer")
+        try:
+            command, response_size = _MEMORY_READ_COMMANDS[width]
+        except KeyError as exc:
+            raise ValueError("width must be one of 8, 16, 32, or 64") from exc
+
+        return self._request(
+            command,
+            lambda data: self._parse_memory_response(data, response_size),
+            arguments=struct.pack("<I", address),
+        )
+
     def _request(
         self,
         command: int,
         parser: Callable[[bytes], _ResultT],
+        *,
+        arguments: bytes = b"",
     ) -> _ResultT:
         """Send one command and validate its complete response in sequence."""
+        if (
+            isinstance(command, bool)
+            or not isinstance(command, int)
+            or command not in _ALLOWED_COMMANDS
+        ):
+            raise PineProtocolError(f"Unsupported PINE command opcode: {command!r}")
+
         with self._lock:
             connection = self._socket
             if connection is None:
                 raise PineTransportError("PINE client is not connected")
 
             deadline = time.monotonic() + self._timeout
-            request = struct.pack("<I", 5) + bytes((command,))
+            request_payload = bytes((command,)) + arguments
+            request = struct.pack("<I", 4 + len(request_payload)) + request_payload
             try:
                 connection.settimeout(self._remaining_time(deadline))
                 connection.sendall(request)
@@ -281,6 +335,15 @@ class PineClient:
             raise PineProtocolError(
                 f"Unknown PINE emulator status value: {raw_status}"
             ) from exc
+
+    @staticmethod
+    def _parse_memory_response(data: bytes, expected_size: int) -> int:
+        """Parse an exact-width unsigned little-endian memory value."""
+        if len(data) != expected_size:
+            raise PineProtocolError(
+                f"PINE memory response must contain exactly {expected_size} bytes"
+            )
+        return int.from_bytes(data, byteorder="little", signed=False)
 
     def _discard_connection(self, connection: socket.socket) -> None:
         """Drop a connection whose response can no longer be trusted."""

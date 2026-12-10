@@ -298,6 +298,23 @@ def test_unknown_ipc_result_code_is_rejected_and_connection_discarded(
     assert connection.close_calls == 1
 
 
+@pytest.mark.parametrize(
+    "opcode",
+    [0x04, 0x05, 0x06, 0x07, 0x09, 0x0A, 0x0E, 0x10, 0xFF],
+)
+def test_disallowed_opcode_is_rejected_before_socket_send(
+    monkeypatch: pytest.MonkeyPatch,
+    opcode: int,
+) -> None:
+    client, connection, _ = _connected_client(monkeypatch)
+
+    with pytest.raises(PineProtocolError):
+        client._request(opcode, lambda response: response, arguments=b"payload")
+
+    assert connection.sent == []
+    assert connection.close_calls == 0
+
+
 @pytest.mark.parametrize("status_value", [3, 0xFFFFFFFF])
 def test_unknown_emulator_status_is_rejected_and_connection_discarded(
     monkeypatch: pytest.MonkeyPatch,
