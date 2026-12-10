@@ -1,0 +1,47 @@
+# Virtual environments
+.venv/
+venv/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Test and lint caches
+.pytest_cache/
+.ruff_cache/
+
+# Environment files and credentials
+.env
+.env.*
+!.env.example
+!.env.template
+*.pem
+*.key
+*.p12
+*.pfx
+secrets.*
+credentials.*
+
+# Logs and temporary files
+logs/
+*.log
+*.tmp
+*.temp
+*~
+
+# Local VS Code settings
+.vscode/
+!.vscode/extensions.json
+*.code-workspace
+
+# Python build and distribution artifacts
+build/
+dist/
+*.egg-info/
+.eggs/
+wheels/
+pip-wheel-metadata/
+.coverage
+.coverage.*
+htmlcov/
