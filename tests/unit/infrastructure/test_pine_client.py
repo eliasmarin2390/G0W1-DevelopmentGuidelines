@@ -8,8 +8,8 @@ from unittest.mock import Mock
 
 import pytest
 
-from gow1_live_controller.infrastructure.pcsx2 import pine_client
-from gow1_live_controller.infrastructure.pcsx2.pine_client import (
+from gow1_local_controller.infrastructure.pcsx2 import pine_client
+from gow1_local_controller.infrastructure.pcsx2.pine_client import (
     EmulatorStatus,
     PineClient,
     PineIPCError,

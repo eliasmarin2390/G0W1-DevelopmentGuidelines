@@ -1,6 +1,6 @@
 """Read-only memory access through the documented PCSX2 PINE client."""
 
-from gow1_live_controller.infrastructure.pcsx2.pine_client import PineClient
+from gow1_local_controller.infrastructure.pcsx2.pine_client import PineClient
 
 
 class MemoryReader:
