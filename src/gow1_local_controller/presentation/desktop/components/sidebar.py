@@ -7,7 +7,6 @@ from tkinter import ttk
 from gow1_local_controller.presentation.desktop.components.theme import (
     ACCENT,
     MUTED,
-    TEXT,
 )
 
 
@@ -38,6 +37,7 @@ class Sidebar(ttk.Frame):
         )
         self._add_navigation_button("dashboard", "▦   Dashboard")
         self._add_navigation_button("scanner", "⌕   Escáner de memoria")
+        self._add_navigation_button("diagnostic", "◉   Diagnóstico de memoria")
         self._update_active_style()
 
         footer = ttk.Frame(self, style="TFrame")
@@ -51,9 +51,9 @@ class Sidebar(ttk.Frame):
         ).pack(anchor="w")
         ttk.Label(
             footer,
-            text="Interfaz en demostración",
-            foreground=TEXT,
-            font=("Segoe UI", 9),
+            text="LECTURA LOCAL · PCSX2",
+            foreground=ACCENT,
+            font=("Segoe UI Semibold", 8),
         ).pack(anchor="w", pady=(6, 0))
 
     def _add_navigation_button(self, page: str, label: str) -> None:

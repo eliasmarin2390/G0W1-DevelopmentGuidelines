@@ -1,36 +1,98 @@
-"""Resource value card for demonstration data."""
+"""Resource value card with explicit availability and provenance."""
 
 import tkinter as tk
 from tkinter import ttk
 
-from gow1_local_controller.presentation.desktop.components.theme import SURFACE
+from gow1_local_controller.presentation.desktop.components.theme import (
+    SURFACE,
+    SURFACE_RAISED,
+)
 
 
 class ResourceCard(ttk.Frame):
-    """Display a resource sample that is explicitly marked as demonstration."""
+    """Display one resource, marking it unavailable until it is validated."""
 
     def __init__(
-        self, master: tk.Misc, *, title: str, value: str, unit: str, accent: str
+        self,
+        master: tk.Misc,
+        *,
+        title: str,
+        value: str,
+        unit: str,
+        accent: str,
+        icon: str,
+        progress_style: str | None = None,
     ) -> None:
-        """Build a compact card with a colored marker and sample value."""
-        super().__init__(master, padding=(17, 16), style="Surface.TFrame")
+        """Build the card; initial values are placeholders, never samples."""
+        super().__init__(master, padding=(15, 13), style="Panel.TFrame")
+        self._accent = accent
+        self._progress_style = progress_style
         self.configure(borderwidth=1, relief="solid")
+        header = ttk.Frame(self, style="Surface.TFrame")
+        header.pack(fill="x")
         ttk.Label(
-            self, text="●", foreground=accent, background=SURFACE, font=("Segoe UI", 9)
-        ).pack(anchor="w")
+            header,
+            text=title.upper(),
+            style="CardMuted.TLabel",
+            font=("Segoe UI Semibold", 8),
+        ).pack(side="left", anchor="w")
+        badge = ttk.Frame(header, padding=(7, 5), style="Raised.TFrame")
+        badge.pack(side="right")
         ttk.Label(
-            self, text=title, style="CardMuted.TLabel", font=("Segoe UI Semibold", 10)
-        ).pack(anchor="w", pady=(12, 0))
+            badge,
+            text=icon,
+            foreground=accent,
+            background=SURFACE_RAISED,
+            font=("Segoe UI Symbol", 16),
+        ).pack()
         line = ttk.Frame(self, style="Surface.TFrame")
-        line.pack(fill="x", anchor="w", pady=(5, 0))
-        ttk.Label(line, text=value, style="CardValue.TLabel").pack(side="left")
-        ttk.Label(line, text=unit, style="CardMuted.TLabel").pack(
-            side="left", padx=(7, 0), pady=(8, 0)
-        )
-        ttk.Label(
+        line.pack(fill="x", anchor="w", pady=(4, 0))
+        self._value_label = ttk.Label(line, text="—", style="CardValue.TLabel")
+        self._value_label.pack(side="left")
+        self._unit_label = ttk.Label(line, text="", style="CardMuted.TLabel")
+        self._unit_label.pack(side="left", padx=(8, 0), pady=(9, 0))
+        self._progress: ttk.Progressbar | None = None
+        if progress_style is not None:
+            self._progress = ttk.Progressbar(
+                self,
+                maximum=100,
+                mode="determinate",
+                style=progress_style,
+            )
+            self._progress.pack(fill="x", pady=(10, 0))
+            self._progress.pack_forget()
+        self._provenance_label = ttk.Label(
             self,
-            text="VALOR DE DEMOSTRACIÓN",
+            text="NO DISPONIBLE",
             foreground=accent,
             background=SURFACE,
             font=("Segoe UI Semibold", 7),
-        ).pack(anchor="w", pady=(10, 0))
+        )
+        self._provenance_label.pack(anchor="w", pady=(8, 0))
+
+    def set_unavailable(self) -> None:
+        """Clear old values so failed or stale reads are never presented."""
+        self._value_label.configure(text="—")
+        self._unit_label.configure(text="")
+        self._provenance_label.configure(text="NO DISPONIBLE", foreground=self._accent)
+        if self._progress is not None:
+            self._progress.pack_forget()
+
+    def set_reading(self) -> None:
+        """Show that a user-requested read is in progress."""
+        self.set_unavailable()
+        self._provenance_label.configure(text="LEYENDO…")
+
+    def set_real_value(
+        self, value: str, unit: str = "", progress: float | None = None
+    ) -> None:
+        """Display a value returned and validated by the resource use case."""
+        self._value_label.configure(text=value)
+        self._unit_label.configure(text=unit)
+        self._provenance_label.configure(
+            text="VALOR REAL · LEÍDO", foreground="#58c994"
+        )
+        if self._progress is not None and progress is not None:
+            self._progress.configure(value=min(100.0, max(0.0, progress)))
+            if not self._progress.winfo_manager():
+                self._progress.pack(fill="x", pady=(10, 0))
