@@ -53,9 +53,10 @@ def test_start_pause_resume_and_manual_refresh_share_one_worker() -> None:
     assert first.sequence == 1 and not first.manual
 
     worker.pause_scanning()
-    worker.refresh_once()
+    request_id = worker.refresh_once()
     manual = receive(worker)
     assert manual.manual
+    assert manual.request_id == request_id
     assert refresh.calls == 2
     with pytest.raises(queue.Empty):
         worker.results.get(timeout=0.06)

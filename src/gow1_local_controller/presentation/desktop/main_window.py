@@ -208,7 +208,9 @@ class MainWindow(tk.Tk):
                 lambda: self._worker.add_red_orbs(amount),
             )
 
-    def _queue_resource_write(self, message: str, submit: Callable[[], None]) -> None:
+    def _queue_resource_write(
+        self, message: str, submit: Callable[[], str | None]
+    ) -> None:
         self._operation_pending = True
         dashboard = self._pages.get("dashboard")
         if isinstance(dashboard, Dashboard):
